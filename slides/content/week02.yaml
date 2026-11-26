@@ -1,0 +1,334 @@
+week: 2
+slug: 데이터
+title: "금융데이터를\n직접 가져온다"
+subtitle: "숫자를 직접 가져올 수 있습니까? 그리고 그 숫자를 믿어도 됩니까? 받은 데이터는 쓰기 전에 점검하고, 점검 결과를 파일로 남깁니다."
+
+slides:
+  - type: cover
+    byline: ""
+    section: 시작하며
+    notes: "데이터는 교육용 예시이고 실제 거래 기록이 아닙니다. 과거 성과는 미래를 보장하지 않습니다."
+
+  - type: checklist
+    section: 2-1 · 이번 주에 가져가는 것
+    title: "이번 주가 끝나면 남는 것"
+    items:
+      - text: 일봉 데이터 창고
+        sub: prices.csv(표)에서 prices.sqlite(검색 가능한 창고)로
+      - text: manifest.json
+        sub: 언제·어디서·몇 행을 받았는지, 점검 결과, 표의 지문(csv_sha256)
+      - text: 키움증권 모의투자 API 를 부르는 코드
+        sub: kiwoom_client.py · doctor.py(점검) · collect2.py(수집)
+      - text: 받은 데이터는 쓰기 전에 점검하고, 점검 결과를 파일로 남기는 습관
+    caption: 키움 모의투자 서버에서 받은 3종목 일봉을 정리한 교육용 예시이며 실제 거래 기록이 아닙니다.
+    notes: "네 가지를 읽습니다. 지문이라는 말을 처음 소개하는 자리입니다."
+
+  - type: two_col
+    section: 2-2 · 시작 전 확인
+    title: "이번 주에 쓰는 파일"
+    left:
+      label: 새로 받는 파일
+      text: "build_db.py  collect2.py  doctor.py  kiwoom_client.py  watchlist.csv  prices.csv"
+    right:
+      label: 내가 직접 만드는 파일
+      strong: prices.sqlite  manifest.json
+      sub: 걸음 2 에서 python build_db.py 를 돌려 직접 만듭니다.
+    caption: 키가 있어도 없어도 됩니다. 두 길의 결과물은 같은 모양이라 3주차부터 똑같이 이어집니다.
+    notes: "길이 둘이라는 것을 먼저 말합니다. 키가 없는 B 길이 기본이고 누구나 할 수 있습니다."
+
+  - type: table
+    section: 2-2 · 두 갈래 길
+    title: "키가 없어도 끝까지 갈 수 있습니다"
+    table:
+      head: [파일, 길, 하는 일]
+      widths: [1.4, 1, 3]
+      rows:
+        - [build_db.py, B 키 없음, "CSV → 점검 → prices.sqlite → manifest.json"]
+        - [kiwoom_client.py, A 키 있음, 키움 REST API(모의투자) 일봉 클라이언트]
+        - [doctor.py, A 키 있음, 키·토큰·API·형식·값·연속조회를 6줄로 점검]
+        - [collect2.py, A 키 있음, watchlist.csv 종목을 받아 점검하고 같은 결과물을 만듦]
+        - [prices.csv, 공통, "일봉 2,184행 (3종목 × 728거래일)"]
+      hot: [0]
+      size: 20
+    notes: "A 길은 접속 IP 등록 같은 조건이 있어 수업 중 막힐 수 있습니다. 그래도 B 길로 이어 갑니다."
+
+  - type: do_together
+    section: 2-2 · 시작 전 확인
+    step: 1
+    title: "작업 폴더를 만듭니다"
+    where: terminal
+    say: "python tools/start_week.py 2"
+    expect: "my-work/ 에 2주차 시작 상태가 만들어집니다. prices.sqlite 와 manifest.json 은 아직 없습니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "없는 두 파일을 내가 만든다는 점을 확인시킵니다."
+
+  - type: chapter
+    section: 2-3 · 걸음 1
+    title: "데이터가 어떻게\n생겼는지 먼저 봅니다"
+    lead: 한 줄이 하루입니다. 일곱 칸을 읽을 수 있으면 됩니다.
+    ask: "종목코드 005930 의 앞 0 은 어떻게 지킬까?"
+    notes: "답은 글자로 읽는 것입니다."
+
+  - type: do_together
+    section: 2-3 · 같이 하기
+    step: 2
+    title: "표의 앞 세 줄을 봅니다"
+    where: terminal
+    say: "head -3 prices.csv"
+    expect: "헤더 한 줄과 삼성전자 이틀 치가 나옵니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "윈도우 PowerShell 은 head 가 없을 수 있으니 파일을 열어 앞 세 줄을 보게 합니다."
+
+  - type: terminal
+    section: 2-3 · 실행 결과
+    title: "일곱 칸이 한 줄입니다"
+    tag: 실제 실행 결과
+    command: head -3 prices.csv
+    output: |
+      symbol,date,open,high,low,close,volume
+      005930,2023-10-19,69700,70000,69400,69500,13985012
+      005930,2023-10-20,68900,69200,68100,68800,15204495
+    explain: 종목코드 · 날짜 · 시가 · 고가 · 저가 · 종가 · 거래량입니다. 종목코드는 글자로 읽어야 앞 0 이 남습니다.
+    notes: "칸 이름을 하나씩 읽어 줍니다."
+
+  - type: chapter
+    section: 2-4 · 걸음 2
+    title: "창고와 manifest 를\n만듭니다"
+    lead: 받은 표를 점검한 뒤에야 창고에 넣습니다.
+    ask: "표를 한 글자만 고쳐도 알아낼 수 있을까?"
+    notes: "지문이 그 답입니다. 이 장에서 처음 만납니다."
+
+  - type: do_together
+    section: 2-4 · 같이 하기
+    step: 3
+    title: "CSV 로 창고를 만듭니다 (키 없음)"
+    where: terminal
+    say: "python build_db.py"
+    expect: "종목마다 점검 줄이 나오고, 마지막 줄이 RESULT: ALL OK 입니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "이 명령이 prices.sqlite 와 manifest.json 을 만듭니다."
+
+  - type: terminal
+    section: 2-4 · 실행 결과
+    title: "종목 한 줄이 점검 결과입니다"
+    tag: 실제 실행 결과
+    command: python build_db.py
+    output: |
+      ═══ build_db · 교육용 예시 prices.csv · 20231019 ~ 20261016
+        SK하이닉스     (000660)   728행  2023-10-19 ~ 2026-10-16  중복 0  결측 0  OHLC OK  → OK
+        현대차        (005380)   728행  2023-10-19 ~ 2026-10-16  중복 0  결측 0  OHLC OK  → OK
+        삼성전자       (005930)   728행  2023-10-19 ~ 2026-10-16  중복 0  결측 0  OHLC OK  → OK
+
+      prices.csv 2,184행 · prices.sqlite 2,184행 · manifest.json (sha 3e3720e627e638fa)
+      [[+RESULT: ALL OK]]
+    size: 15
+    explain: 마지막의 sha 16자리가 표의 지문입니다. 표를 한 글자라도 고치면 달라집니다.
+    notes: "긴 줄은 읽지 않고 중복 0, 결측 0, OHLC OK 만 짚습니다."
+
+  - type: table
+    section: 2-4 · 점검 항목
+    title: "점검 한 줄은 이렇게 읽습니다"
+    table:
+      head: [항목, 뜻, OK 의 조건]
+      widths: [1, 2, 2.4]
+      rows:
+        - [행, 거래일 수, 기간에 비해 너무 적지 않다]
+        - [중복, 같은 날짜가 두 번, "0"]
+        - [결측, 빈 칸, "0"]
+        - [OHLC, 저가 ≤ 시가·종가 ≤ 고가, 모든 날 OK]
+    caption: 휴장일은 행이 없는 날이라 달력 일수와 거래일 수는 다릅니다.
+    notes: "점검은 거창한 것이 아니라 네 가지 질문입니다."
+
+  - type: do_together
+    section: 2-5 · 키가 있을 때 (A 길)
+    step: 3
+    title: "키움 모의투자 점검부터 합니다"
+    where: terminal
+    say: "python doctor.py kiwoom"
+    expect: "키가 있으면 6줄이 OK 로 나오고, 키가 없으면 첫 줄에서 멈추며 RESULT: FAIL 입니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "키는 .env 에만 내 손으로 넣습니다. 코드·대화·캡처에 붙이지 않습니다. 키가 없는 수강생은 이 쪽을 건너뜁니다."
+
+  - type: terminal
+    section: 2-5 · 키가 없을 때 나오는 모양
+    title: "키가 비어 있으면 첫 줄에서 멈춥니다"
+    tag: 실제 실행 결과
+    command: python doctor.py kiwoom
+    output: |
+      [1] ENV        [[-FAIL]] KIWOOM_APP_KEY(0자) KIWOOM_APP_SECRET(0자) / 도메인 https://mockapi.kiwoom.com
+      [[-RESULT: FAIL]]
+    explain: doctor.py 는 키 값 대신 글자 수만 찍습니다. 키가 있으면 ENV · TOKEN · API · SCHEMA · VALUES · PAGING 6줄이 OK 로 나옵니다.
+    notes: "FAIL 이 나와도 정상입니다. 키가 없으면 B 길로 계속 갑니다. 이 저장소에는 모의투자 서버만 연결됩니다."
+
+  - type: do_together
+    section: 2-5 · 키가 있을 때 (A 길)
+    step: 3
+    title: "점검이 통과하면 수집합니다"
+    where: terminal
+    say: "python collect2.py"
+    expect: "종목마다 점검 줄이 나오고 마지막이 RESULT: ALL OK 이면 prices.csv · prices.sqlite · manifest.json 이 새로 만들어집니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "받은 값은 받은 날짜에 따라 이 저장소의 예시와 다를 수 있다고 알려 줍니다."
+
+  - type: do_together
+    section: 2-6 · 같이 하기
+    step: 4
+    title: "창고에서 꺼내 봅니다"
+    where: terminal
+    say: |
+      python - <<'EOF'
+      import sqlite3
+      con = sqlite3.connect("prices.sqlite")
+      for row in con.execute("SELECT symbol, COUNT(*), MIN(date), MAX(date) FROM prices GROUP BY symbol"):
+          print(row)
+      EOF
+    expect: "종목별 행 수와 기간이 나옵니다. 윈도우 PowerShell 에서는 peek.py 로 저장해 실행합니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "SQL 한 줄이 이 조건의 행을 이 순서로 몇 개라는 뜻이라고 설명합니다."
+
+  - type: terminal
+    section: 2-6 · 실행 결과
+    title: "종목별 요약과 삼성전자 최근 3일"
+    tag: 실제 실행 결과
+    command: python peek.py
+    output: |
+      ('000660', 728, '2023-10-19', '2026-10-16')
+      ('005380', 728, '2023-10-19', '2026-10-16')
+      ('005930', 728, '2023-10-19', '2026-10-16')
+
+      ('005930', '2026-10-16', 215000.0, 222500.0, 210500.0, 217000.0, 18908560)
+      ('005930', '2026-10-15', 216500.0, 221500.0, 204500.0, 207500.0, 34330565)
+      ('005930', '2026-10-14', 233500.0, 241500.0, 230000.0, 234500.0, 19009052)
+    size: 15
+    explain: 위가 종목별 행 수와 기간이고, 아래가 삼성전자의 최근 3일입니다.
+    notes: "peek.py 는 위 코드를 저장한 파일 이름입니다. 방금 칸이 실제로 들어갔는지 눈으로 확인하는 쪽입니다."
+
+  - type: do_together
+    section: 2-7 · 같이 하기
+    step: 5
+    title: "지문을 대조합니다"
+    where: terminal
+    say: "python ../tools/check_week.py 2"
+    expect: "마지막 줄이 RESULT: ALL OK 입니다. 키가 없으면 doctor.py 와 collect2.py 는 건너뜀(키가 있을 때만)으로 나옵니다. 정상입니다."
+    steps: [시작, 데이터 보기, 창고 만들기, 꺼내 보기, 지문 대조]
+    notes: "my-work 에서 따라 한다면 저장소 루트에서 python tools/check_week.py 2 --dir my-work 로 칩니다."
+
+  - type: flow
+    section: 2-7 · 지문
+    title: "지문이 다르면 그 표로 낸 결과는 믿지 않습니다"
+    now: 3
+    steps:
+      - {label: 1, title: 수집, sub: 표를 받음}
+      - {label: 2, title: 점검, sub: 행·중복·결측·OHLC}
+      - {label: 3, title: 지문, sub: csv_sha256 기록}
+      - {label: 4, title: 대조, sub: 3주차 시작 때}
+    below:
+      - label: 같으면
+        strong: 수집한 뒤 아무도 표를 고치지 않았습니다
+        sub: 그대로 3주차를 시작합니다.
+      - label: 다르면
+        strong: 누가 표를 고쳤다는 뜻입니다
+        sub: 지문을 새로 만들지 말고 원인부터 찾습니다.
+    notes: "3주차는 이 지문부터 확인하고 시작합니다."
+
+  - type: code
+    section: 2-8 · 코드 읽기
+    title: "서버가 주는 가격에는 부호가 붙어 있습니다"
+    file: kiwoom_client.py
+    code: |
+      def _num(v) -> int:
+          s = str(v).strip().replace(",", "")
+          if s.startswith(("+", "-")):
+              s = s[1:]
+          return int(s) if s else 0
+    explain: "+217000 이나 -84700 은 가격이 아니라 전일 대비 방향과 가격입니다. 부호를 떼지 않으면 가격이 음수가 되고, 점검의 양수 확인이 잡아 줍니다."
+    notes: "받은 숫자를 곧바로 믿지 않는 이유의 실제 예입니다."
+
+  - type: code
+    section: 2-8 · 코드 읽기
+    title: "저가·고가가 어긋난 날을 찾습니다"
+    file: build_db.py / collect2.py
+    code: |
+      ohlc_ok = bool(((df["low"] <= df\[["open", "close"]].min(axis=1)) &
+                      (df\[["open", "close"]].max(axis=1) <= df["high"])).all())
+    explain: 저가가 시가·종가보다 높거나, 고가가 더 낮은 날이 하나라도 있으면 거짓입니다. 결과는 manifest.json 에 그대로 기록됩니다.
+    notes: "한 줄이지만 점검의 핵심입니다. 읽는 법만 설명합니다."
+
+  - type: table
+    section: 2-8 · 코드 읽기
+    title: "연속조회와 지문은 이렇게 동작합니다"
+    table:
+      head: [이름, 하는 일]
+      widths: [1.4, 3.6]
+      rows:
+        - [get_daily 의 연속조회, 응답 헤더 cont-yn 이 Y 이고 next-key 가 있는 동안 이어 받음]
+        - [PAGE_DELAY_SEC = 1.0, 호출 사이에 1초를 쉼. 서버를 재촉하지 않는 것이 규칙]
+        - [RETRY_429_MAX, 서버가 429(너무 자주 부름)를 주면 기다렸다가 다시 시도]
+        - [csv_sha256, 파일 내용으로 만든 SHA-256 의 앞 16자리. 한 글자만 달라도 완전히 다른 값]
+      size: 20
+    notes: "코드를 읽기보다 이름과 하는 일을 짝지어 봅니다."
+
+  - type: bullets
+    section: 2-9 · 꼭 짚을 함정
+    title: "받은 숫자를 곧바로 믿지 않습니다"
+    bullets:
+      - label: 점검
+        text: 중복·결측·고저 어긋남이 있으면 이후 모든 계산이 틀립니다
+      - label: 키
+        text: 키는 .env 에만 둡니다
+        sub: 채팅이나 캡처에 붙이지 않습니다. .env 는 .gitignore 에 들어 있어 올라가지 않습니다.
+      - label: 도메인
+        text: 모의투자 도메인만 씁니다
+        sub: BASE_URL 은 모의투자 서버로 고정돼 있습니다. 이 과정에서 실제 돈으로 주문하지 않습니다.
+      - label: 시점
+        text: 받은 시점이 다르면 숫자도 다릅니다
+        sub: 그래서 manifest 에 받은 시각을 남깁니다.
+    notes: "키 이야기는 한 번 더 강조합니다."
+
+  - type: quiz
+    section: 되묻기 · 2주차
+    title: "prices.csv 의 종가 한 칸을 고쳤습니다. 어느 점검이 알아챌까요?"
+    choices: ["행 수 점검", "지문 대조", "중복 점검"]
+    notes: "30초 줍니다."
+
+  - type: quiz
+    section: 되묻기 · 2주차
+    tag: 답
+    title: "prices.csv 의 종가 한 칸을 고쳤습니다. 어느 점검이 알아챌까요?"
+    choices: ["행 수 점검", "지문 대조", "중복 점검"]
+    reveal: 2
+    notes: "행 수와 중복은 그대로이고, 지문만 달라집니다."
+
+  - type: bullets
+    section: 2-10 · 과제
+    title: "표를 한 칸 고치고 지문을 봅니다"
+    bullets:
+      - label: 1. 예상
+        text: 종가 한 칸을 고친 뒤 check_week.py 2 를 실행하면 어느 줄이 FAIL 일까요?
+      - label: 2. 비교
+        text: 지문 대조 줄이 FAIL 이면 예상이 맞은 것입니다
+        sub: 확인한 뒤에는 원래 값으로 되돌립니다. 모르는 사이에 고친 표라면 지문을 새로 만들지 말고 원인부터 찾습니다.
+      - label: 3. 선택
+        text: watchlist.csv 에 종목을 하나 더하고 python collect2.py 를 돌립니다
+        sub: 키가 있어야 합니다.
+    notes: "하나를 바꾸고 하나를 봅니다."
+
+  - type: checklist
+    section: 2-11 · 체크리스트
+    title: "오늘 끝에 이것이 되어 있어야 합니다"
+    items:
+      - prices.csv 의 일곱 칸이 각각 무엇인지 말할 수 있다
+      - "build_db.py(또는 collect2.py)가 RESULT: ALL OK 로 끝났다"
+      - prices.sqlite 에서 삼성전자 최근 3일을 꺼내 봤다
+      - csv_sha256 이 무엇을 확인하는 값인지 설명할 수 있다
+      - text: python tools/check_week.py 2 가 ALL OK
+        sub: 키가 있다면 .env 에만 넣었고 다른 곳에 붙이지 않았습니다
+    notes: "하나라도 안 되면 손을 들게 합니다."
+
+  - type: closing
+    section: 마무리
+    title: "믿기 전에 점검하고,\n점검한 결과는 파일로 남긴다."
+    lead: "저장소는 github.com/betterforwhat/ai-auto-trading 입니다. 이번 주 폴더는 week02-data 이고, 그 안의 prompts/ 에 프롬프트별 실제 결과가 있습니다. 데이터는 교육용 예시이며 과거 성과는 미래를 보장하지 않습니다."
+    next: "3주차 · 쌀 때 사서 비쌀 때 판다를 컴퓨터가 알아듣게 쓸 수 있습니까?"
+    byline: 드림
+    notes: "다음 주는 1주차의 20일 고가 돌파를 규칙으로 정리합니다."
