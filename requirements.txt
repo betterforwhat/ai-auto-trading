@@ -1,6 +1,0 @@
-pandas>=2.2
-matplotlib>=3.8
-requests>=2.31
-python-dotenv>=1.0
-streamlit>=1.36
-scikit-learn>=1.4

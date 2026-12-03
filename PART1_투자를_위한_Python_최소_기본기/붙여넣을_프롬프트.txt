@@ -1,0 +1,165 @@
+PART 1 · 붙여넣을 프롬프트와 칠 것 (복사해서 붙이면 됩니다)
+- (대화창)은 Claude 앱 Code 탭의 대화창에 붙여넣는 글입니다. 한 번에 하나씩, 순서대로 보냅니다.
+- (터미널)은 Claude 앱 안의 터미널(화면 오른쪽 위 >_ 단추)에 치는 명령입니다.
+- 화면의 글자와 배치는 사람마다 조금 다릅니다. 숫자가 같으면 맞게 된 것입니다.
+- 쪽 번호는 PART1_1_강의안.pdf 의 쪽입니다. 코드 파일은 깃허브 PART1 폴더의 완성코드에 있습니다.
+
+────────────────────────────────────────
+걸음 1 · 터미널을 열고 세 명령 (터미널 · 8쪽)
+맥:
+pwd
+ls
+cd Desktop
+pwd
+
+윈도우:
+pwd
+dir
+cd Desktop
+pwd
+
+→ 나와야 하는 것: 지금 있는 폴더, 그 폴더에 든 것, Desktop 으로 옮긴 뒤의 경로
+
+────────────────────────────────────────
+걸음 2 · Claude 앱 설치, 폴더 열기 (Claude 앱 · 10 ~ 11쪽)
+claude.com/download 에서 받아 설치 → 로그인 → Code 탭 → 바탕화면에 my-investment 폴더를 만들어 열기 → 권한 모드 Auto · 환경 Local
+
+────────────────────────────────────────
+걸음 3 · 설치 요청문 (대화창 · 12쪽)
+이 폴더(my-investment)에 Python 개발 환경을 만들어 줘.
+
+1. uv 를 설치해 줘. (Mac: curl -LsSf https://astral.sh/uv/install.sh | sh / Windows: irm https://astral.sh/uv/install.ps1 | iex)
+2. uv 로 Python 3.14 를 설치해 줘. 관리자 권한은 쓰지 마.
+3. 이 폴더에 .venv 가상환경을 Python 3.14 로 만들어 줘.
+4. 가상환경에 pandas, matplotlib, finance-datareader, requests 를 설치해 줘.
+5. hello.py 파일을 만들어 줘. 실행하면 "투자 시스템 준비 완료" 를 출력하면 돼.
+6. 다 끝나면 가상환경의 python 으로 다음을 실행해서 결과를 그대로 보여 줘.
+   - python --version
+   - python -c "import pandas; print(pandas.__version__)"
+   - python hello.py
+7. 마지막으로, 내가 터미널에서 가상환경을 켜는 명령을
+   내 운영체제 기준으로 한 줄 알려 줘.
+
+→ 나와야 하는 것: Installed Python 3.14.x · Creating virtual environment at: .venv · 마지막 줄 "투자 시스템 준비 완료"
+
+────────────────────────────────────────
+걸음 4 · 내 손으로 다섯 줄 (터미널 · 14 ~ 15쪽)
+맥:
+source .venv/bin/activate
+python --version
+python -c "import pandas; print(pandas.__version__)"
+python hello.py
+ls
+
+윈도우:
+.venv\Scripts\Activate.ps1
+python --version
+python -c "import pandas; print(pandas.__version__)"
+python hello.py
+dir
+
+→ 나와야 하는 것: 줄 앞에 (.venv) · Python 3.14.x · pandas 버전 한 줄 · 투자 시스템 준비 완료
+
+────────────────────────────────────────
+걸음 5 · 좋은 요청으로 첫 차트 (대화창 · 19쪽)
+my-investment 폴더에 chart.py 를 만들어 줘.
+FinanceDataReader 로 삼성전자(005930) 2025-10-01 부터 2026-10-02 까지 일별 데이터를 받아
+종가(Close) 선 차트를 samsung_close.png 로 저장해 줘. 다른 라이브러리는 추가하지 말고,
+실행한 뒤 데이터 행 수와 첫·마지막 날짜를 출력해서 보여 줘.
+
+이어서 내 손으로 한 번 더 (터미널):
+python chart.py
+
+→ 나와야 하는 것: 243행 · 첫날 2025-10-01 · 마지막 2026-10-02 · 폴더에 samsung_close.png
+
+────────────────────────────────────────
+걸음 6 · 읽을 수 있어야 할 Python 여섯 가지 (터미널 · 22 ~ 33쪽)
+완성코드의 개념연습 폴더에 있는 파일을 하나씩 돌립니다.
+python variables.py
+python list_1.py
+python list_2.py
+python dict.py
+python if.py
+python for.py
+python for_list_dict.py
+python function.py
+python library.py
+python find_functions.py
+
+→ 나와야 하는 것: list_2.py 의 마지막 줄 273000.0 · for.py 는 "삼성전자 매수 / SK하이닉스 대기 / 현대차 매수" · function.py 는 "273000.0 / 평균 위" · library.py 는 "5 / 2026-10-02 00:00:00"
+  (dict.py 의 마지막 KeyError: '카카오' 는 일부러 내는 오류입니다)
+
+물어볼 말 (대화창 · 32쪽):
+이 함수가 끝 날짜를 포함하는지 확인해 줘
+
+물어볼 말 (대화창 · 33쪽):
+FinanceDataReader 로 코스피 지수 받는 법을 README 기준으로 알려 줘
+
+────────────────────────────────────────
+걸음 7 · 삼성전자 1년치로 표 · 판단 · 차트 · 수익률 (터미널 · 36 ~ 41쪽)
+python load_price.py
+→ (243, 6) · 첫 종가 86000 · 마지막 종가 276000
+
+python breakout_check.py
+→ 현재가 276,000 / 20일 최고가 286,500 → 대기
+
+python breakout_many.py
+→ 005930 대기 276000 / 286500
+→ 000660 대기 1842000 / 1935000
+→ 005380 대기 347000 / 395000
+
+python chart.py
+→ 저장 완료: samsung_close.png (243행)
+
+python return_calc.py
+→ 86,000원 → 276,000원  수익률 220.9%
+→ 최대 낙폭 -42.9%
+
+────────────────────────────────────────
+걸음 8 · 첫 API, 환율 한 번 물어보기 (터미널 · 46쪽)
+python fx.py
+
+→ 나와야 하는 것: {'amount': 1.0, 'base': 'USD', 'date': ..., 'rates': {'KRW': ...}} 와 "1달러 = ...원". 날짜와 환율은 돌리는 날에 따라 다릅니다.
+
+────────────────────────────────────────
+걸음 9 · 오류가 났을 때 (대화창 · 49 ~ 51쪽)
+빨간 글씨를 통째로 붙입니다. Traceback 아래는 내 터미널에 뜬 글로 바꿉니다:
+python breakout_check.py 를 실행했더니 아래 오류가 납니다.
+
+Traceback (most recent call last):
+  File "breakout_check.py", line 4, in <module>
+    recent = df["high"].iloc[-21:-1]
+KeyError: 'high'
+
+내 컴퓨터에서만 안 될 때 쓰는 틀. 칸마다 내 것으로 바꿉니다:
+[무엇을] my-investment 폴더에서 python breakout_check.py 를 실행했습니다.
+[언제부터] 영상 따라서 열 이름을 "high" 로 바꾼 뒤부터 납니다.
+[오류] Traceback (most recent call last):
+          File "breakout_check.py", line 4, in <module>
+            recent = df["high"].iloc[-21:-1]
+        KeyError: 'high'
+[환경] Mac · Python 3.14 · (.venv) 켜져 있음 · FinanceDataReader 0.9.202
+[확인한 것] print(df.columns) 를 찍어 보니
+          ['Open', 'High', 'Low', 'Close', 'Volume', 'Change'] 입니다.
+
+원인을 설명하고 고쳐 주세요.
+
+고친 뒤 한 번 더:
+뭘 고쳤고 왜 그게 원인이었는지 두 줄로 설명해 줘.
+
+────────────────────────────────────────
+막혔을 때 (52쪽)
+윈도우에서 python 을 쳤는데 Microsoft Store 가 열리면 (터미널):
+.venv\Scripts\Activate.ps1
+
+맥에서 zsh: command not found: python 이 나오면 (터미널):
+source .venv/bin/activate
+
+윈도우에서 "이 시스템에서 스크립트를 실행할 수 없으므로…"가 나오면 (터미널, 처음 한 번):
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+ModuleNotFoundError: No module named 'FinanceDataReader' 가 나오면 줄 앞의 (.venv) 를 확인하고, 그래도 나면 (대화창):
+finance-datareader 설치해 줘
+
+IndentationError: unexpected indent 가 나오면 (대화창):
+들여쓰기 고쳐 줘

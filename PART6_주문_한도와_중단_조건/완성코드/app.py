@@ -1,0 +1,203 @@
+"""
+app: 브라우저로 보는 내 매매 화면.
+
+계산은 여기서 새로 하지 않는다. plan.py 의 make_plan, broker.py, ledger.py 가 낸 값을 받아 보여 주기만 한다.
+왼쪽에서 날짜를 고르면 order.py 에 날짜를 붙였을 때처럼 "그날 아침 09:05" 라고 치고 연습한다.
+주문은 guard.check 의 네 묶음이 다 OK 일 때만, [주문 보내기] 버튼을 눌러야(= 내 승인) order.py 의 execute 로 나간다.
+맨 아래 '기록' 은 장부(ledger)에 적힌 주문을 최근 것부터 보여 준다.
+'준비 상태' 는 일봉 · 창구 · 텔레그램 · 비상 정지 · 한도 숫자를 한자리에 보여 준다.
+[비상 정지] 버튼은 STOP 이라는 빈 파일을 만들고, [정지 풀기] 는 그 파일을 지운다. STOP 이 있는 동안에는 어떤 주문도 나가지 않는다.
+왼쪽 스위치에서 '오늘' 을 고르면 날짜는 오늘, 시각은 지금, 창구는 .env 의 ORDER_BROKER 로 같은 판단 · 같은 확인 네 묶음을 거쳐 주문한다.
+('지난 날짜로 해 보기' 는 연습 계좌에서만 보낸다. '오늘' 은 연습 계좌와 증권사 모의 계좌로 보낸다.)
+[연결 시험] 은 test_order.py 와 같은 일을 한다: 증권사 모의 계좌에서 1주를 사고 바로 판다. 장부는 건드리지 않는다.
+
+실행  streamlit run app.py
+"""
+import datetime as dt
+
+import pandas as pd
+import streamlit as st
+
+import guard
+import notify
+import order as O
+import plan as P
+import rule as R
+import settings
+import test_order as T
+from broker import get_broker, label
+from ledger import Ledger
+
+st.set_page_config(page_title="내 매매 화면", layout="wide")
+
+# ── 왼쪽: 주문하는 날 고르기 (지난 날짜로 해 보기 · 오늘), 날짜 고르기 ───────────
+DAY_MODE = st.sidebar.radio("주문하는 날", ["지난 날짜로 해 보기", "오늘"], horizontal=True,
+                            help="지난 날짜로 해 보기: 고른 날 아침 09:05 라고 치고, 연습 계좌에서만 보냅니다. "
+                                 "오늘: 지금 시각으로 .env 의 ORDER_BROKER 창구에 보냅니다.")
+live_day = DAY_MODE == "오늘"
+if live_day:                                             # 오늘: 날짜는 오늘, 시각은 지금 (화면을 다시 그릴 때마다 새로 읽는다)
+    now = dt.datetime.now()
+    day = now.date()
+else:
+    day = st.sidebar.date_input("날짜", value=dt.date(2026, 9, 28), format="YYYY-MM-DD")
+    now = dt.datetime.combine(day, dt.time(9, 5))        # order.py 처럼 그날 아침 09:05 라고 친다 (연습용)
+today = day.isoformat()
+
+# ── 재료: 창구 · 장부 · 오늘의 계획 (전부 기존 파일이 계산한다) ──────
+broker, ledger = get_broker(as_of=None if live_day else today), Ledger()   # 오늘이면 order.py 를 날짜 없이 돌릴 때와 같은 창구
+try:
+    plan = P.make_plan(today, broker, ledger)
+except SystemExit as e:                                  # 예: 고른 날짜 이전의 일봉이 없을 때
+    st.error(str(e))
+    st.stop()
+st.sidebar.caption(f"오늘 {now:%Y-%m-%d %H:%M} 지금 · 판단에 쓴 마지막 일봉 {plan['signal_date']}" if live_day
+                   else f"{now:%Y-%m-%d %H:%M} 라고 치는 연습 · 판단에 쓴 마지막 일봉 {plan['signal_date']}")
+
+# ── 맨 위: 창구 이름 ──────────────────────────────────────────
+WEEK = "월화수목금토일"
+if live_day:                                             # 맨 위: 지금 어느 쪽인지 (창구 이름은 아래 제목이 말한다)
+    st.warning(f"### 오늘 · {now:%Y-%m-%d} ({WEEK[now.weekday()]}) {now:%H:%M}")
+else:
+    st.info(f"### 지난 날짜로 해 보기 · {now:%Y-%m-%d %H:%M} 라고 치고")
+st.title(f"창구: {label(broker.name, broker.is_mock)}")
+
+# ── 내 돈 세 칸 ───────────────────────────────────────────────
+cash = broker.cash()
+stock = sum(qty * broker.price(code) for code, qty in broker.positions().items())   # broker.py 맨 아래 출력과 같은 식
+money = st.container(horizontal=True)                    # 세 칸을 옆으로. 창이 좁으면 다음 줄로 넘어가 숫자가 잘리지 않는다
+money.metric("현금", settings.won(cash), border=True, width="content")
+money.metric("주식", settings.won(stock), border=True, width="content")
+money.metric("합계", settings.won(cash + stock), border=True, width="content")
+
+# ── 준비 상태 ─────────────────────────────────────────────────
+# 값은 settings.py · notify.py · broker.py 에 있는 것을 그대로 읽는다. 준비가 안 된 줄에는 할 일을 같이 적는다.
+st.subheader("준비 상태")
+age = (day - dt.date.fromisoformat(plan["signal_date"])).days
+stopped = settings.STOP_FILE.exists()
+READY = [
+    (age <= settings.MAX_DATA_AGE_DAYS, f"일봉 · {plan['signal_date']} 까지 있음 ({age}일 전)",
+     f"일봉이 오래됐습니다(기한 {settings.MAX_DATA_AGE_DAYS}일). python collect2.py 로 새로 받습니다."),
+    (broker.is_mock, f"창구 · {label(broker.name, broker.is_mock)}",
+     "모의 창구가 아닙니다. .env 의 ORDER_BROKER 줄을 확인합니다."),
+    (notify.enabled(), "텔레그램 · " + ("연결됨" if notify.enabled() else "연결 안 됨 (알림은 터미널에 표시)"),
+     ".env 에 TELEGRAM_BOT_TOKEN 과 TELEGRAM_CHAT_ID 두 줄을 넣고 화면을 다시 띄웁니다."),
+    (not stopped, "비상 정지 · " + ("STOP 파일 있음 (모든 주문이 멈춤)" if stopped else "STOP 파일 없음"),
+     "아래 [정지 풀기] 를 누르면 STOP 파일이 지워지고 다시 주문할 수 있습니다."),
+]
+for ok, text, todo in READY:
+    st.markdown(f":green-badge[OK] {text}" if ok else f":orange-badge[확인] {text}")
+    if not ok:
+        st.caption("할 일: " + todo)
+st.markdown(f":blue-badge[한도] 한 건 {settings.MAX_ORDER_KRW:,}원 · 하루 {settings.MAX_ORDERS_PER_DAY}건 · "
+            f"가격 폭 ±{settings.PRICE_BAND:.0%} · 일봉 기한 {settings.MAX_DATA_AGE_DAYS}일")
+st.caption("한도를 바꾸려면 .env 에 같은 이름으로 적습니다. 예: MAX_ORDER_KRW=1000000")
+if st.button("정지 풀기" if stopped else "비상 정지", help="STOP 이라는 빈 파일을 만들거나 지웁니다. 있는 동안에는 어떤 주문도 나가지 않습니다."):
+    if stopped:
+        settings.STOP_FILE.unlink(missing_ok=True)       # 정지 풀기: STOP 파일을 지운다
+    else:
+        settings.STOP_FILE.touch()                       # 비상 정지: STOP 이라는 빈 파일을 만든다
+    st.rerun()                                           # 화면을 다시 그려 확인 네 묶음이 바로 바뀌게 한다
+
+# [연결 시험]: test_order.py 와 같은 일 (증권사 모의 계좌에서 1주 사고 바로 팔기). 주문하는 날 스위치와 상관없이 지금 시각으로 한다
+test_why = T.refuse(broker, dt.datetime.now())          # guard 의 STOP · MOCK · TIME 줄 그대로. 안 되면 버튼을 잠그고 이유를 보인다
+if st.button("연결 시험", disabled=bool(test_why),
+             help="증권사 모의 계좌로 주문이 정말 나가는지 봅니다. 장부는 건드리지 않고 out/test_orders.log 에 따로 남깁니다."):
+    said = []
+    with st.spinner("연결 시험 중… (체결을 기다리느라 1분까지 걸릴 수 있습니다)"):
+        T.run(broker, T.DEFAULT_CODE, dt.datetime.now(), say=said.append)
+    st.session_state["test_order"] = said
+    st.rerun()
+st.caption(f"연결 시험: {R.load_watchlist().get(T.DEFAULT_CODE, T.DEFAULT_CODE)} 1주를 사고 체결을 확인한 다음 바로 팝니다. "
+           "증권사 모의 계좌에서 평일 장 시간에만 합니다 (python test_order.py 와 같음)")
+if test_why:
+    st.caption("연결 시험 잠김: " + test_why)
+if st.session_state.get("test_order"):
+    st.code("\n".join(st.session_state["test_order"]), language=None)
+
+# ── 종목별 오늘의 판단 ─────────────────────────────────────────
+st.subheader("종목별 오늘의 판단")
+WORD = {"BUY": "산다", "SELL": "판다", "STAY": "기다린다"}
+st.dataframe(pd.DataFrame([{"종목": f"{it['name']}({it['symbol']})", "판단": WORD[it["action"]], "이유": it["reason"]}
+                           for it in plan["items"]]), hide_index=True)
+
+# ── 오늘의 주문 ───────────────────────────────────────────────
+st.subheader("오늘의 주문")
+SIDE = {"BUY": "매수", "SELL": "매도"}
+SENT = f"sent_{'오늘_' if live_day else ''}{today}"
+for kind, text in st.session_state.get(SENT, []):        # 이 화면에서 방금 보낸 주문의 결과
+    getattr(st, kind)(text)
+
+# 검문소: guard.check 의 열 줄을 네 묶음으로 줄인다
+GROUPS = {"① 때 (STOP·TIME·DATA)": ("STOP", "TIME", "DATA"), "② 창구와 장부 (MOCK·BOOK)": ("MOCK", "BOOK"),
+          "③ 중복 (ONCE·COUNT)": ("ONCE", "COUNT"), "④ 금액 (SIZE·FUNDS·PRICE)": ("SIZE", "FUNDS", "PRICE")}
+last_close = {it["symbol"]: it["last_close"] for it in plan["items"]}    # 판단에 쓴 마지막 종가 (계획서에 들어 있다)
+
+
+def show_groups(checked, groups) -> bool:
+    """guard 의 줄을 묶음별로 OK / FAIL 로 보이고, 전부 OK 면 True. checked = [(앞에 붙일 이름, guard 줄들), …]"""
+    all_ok = True
+    for title, members in groups.items():
+        why = [f"{who}{name}: {detail}" for who, lines in checked for name, ok, detail in lines if name in members and not ok]
+        st.markdown(f":red-badge[FAIL] {title}" if why else f":green-badge[OK] {title}")
+        for w in why:
+            st.text(w)                                   # FAIL 이유는 guard 가 적은 글자 그대로
+        all_ok = all_ok and not why
+    return all_ok
+
+
+ready = False                                            # 네 묶음이 다 OK 일 때만 True
+if not plan["orders"]:
+    st.info("오늘 낼 주문이 없습니다.")
+    if live_day:                                         # 오늘: 낼 주문이 없어도 지금 주문할 수 있는 때 · 창구인지 보여 준다
+        show_groups([("", guard.check(None, broker, ledger, now, plan["signal_date"]))], dict(list(GROUPS.items())[:2]))
+        st.caption("③ 중복 · ④ 금액은 낼 주문이 있을 때 봅니다.")
+else:
+    st.dataframe(pd.DataFrame([{"종목": f"{o['name']}({o['symbol']})", "방향": SIDE[o["side"]], "수량": o["qty"],
+                                "지금 가격": settings.won(o["ref_price"]), "예상 금액": settings.won(o["amount"])}
+                               for o in plan["orders"]]), hide_index=True)
+    checked = [(o, guard.check(o, broker, ledger, now, plan["signal_date"], last_close.get(o["symbol"]))) for o in plan["orders"]]
+    ready = show_groups([(f"{o['name']} ", lines) for o, lines in checked], GROUPS)
+if live_day:
+    if not broker.is_mock:                               # 오늘: 모의가 아닌 창구로는 이 화면에서 보내지 않는다
+        st.warning(f"창구 {label(broker.name, broker.is_mock)} 는 모의 창구가 아닙니다. 이 화면의 오늘 주문은 연습 계좌와 "
+                   "증권사 모의 계좌(키움증권 · 한국투자증권)로만 보냅니다.")
+        ready = False
+elif broker.name != "paper":                             # order.py 와 같은 안전장치
+    st.warning("지난 날짜로 하는 연습 주문은 연습 계좌(.env 의 ORDER_BROKER=paper)에서만 보냅니다.")
+    ready = False
+
+if st.button("주문 보내기", type="primary", disabled=not ready) and ready:     # 버튼을 누르는 것이 승인이다
+    results = O.execute(plan, broker, ledger, now, approve=lambda text: True, last_close=last_close,
+                        quiet=True, last_bar=plan["signal_date"])
+    lines = []
+    for o, r in zip(plan["orders"], results):
+        what = f"{o['name']}({o['symbol']}) {SIDE[o['side']]} {o['qty']}주"
+        if r.get("skipped"):
+            lines.append(("info", f"{what} → 이미 처리된 주문입니다 ({r['status']}). 다시 내지 않았습니다."))
+        elif r["status"] == "FILLED":
+            lines.append(("success", f"{what} → 접수 번호 {r['order_no']} · 체결 {r['fill_qty']}주 @ {r['fill_price']:,.0f}원"))
+        elif r.get("order_no"):
+            lines.append(("warning", f"{what} → 접수 번호 {r['order_no']} · 체결은 아직 확인하지 못했습니다 ({r['status']})"))
+        else:
+            lines.append(("error", f"{what} → {r['status']} {r.get('why', '')}".strip()))
+    told = notify.send(f"[주문 결과] {today} · 창구 {label(broker.name, broker.is_mock)}\n" + "\n".join(text for _, text in lines))
+    lines.append(("caption", "알림을 텔레그램으로 보냈습니다." if told else "알림은 터미널에 표시했습니다 (텔레그램 설정이 없거나 전송 실패)."))
+    st.session_state[SENT] = lines                       # 결과를 기억해 두고
+    st.rerun()                                           # 화면을 처음부터 다시 그린다 (내 돈·판단이 새 값으로 바뀐다)
+if live_day:
+    st.caption(f"오늘에서는 누르면 {label(broker.name, broker.is_mock)} 로 바로 나갑니다. 증권사 모의 계좌라면 증권사 앱의 주문 내역에서 같이 확인합니다.")
+st.caption("버튼을 누르는 것이 승인입니다. 네 묶음이 모두 OK 일 때만 눌립니다.")
+
+# ── 기록 ─────────────────────────────────────────────────────
+st.subheader("기록")
+STATUS = {"FILLED": "체결", "SUBMITTED": "접수·체결 미확인", "DECLINED": "승인 거절", "BLOCKED": "검문소에서 막힘",
+          "FAILED": "실패", "UNKNOWN": "응답 없음"}
+rows = ledger.orders()[::-1]                             # 장부의 주문 전부, 최근 것부터
+if not rows:
+    st.info("아직 장부에 주문 기록이 없습니다.")
+else:
+    st.dataframe(pd.DataFrame([{"날짜": r["date"], "종목": f"{r['name']}({r['symbol']})", "방향": SIDE[r["side"]], "수량": r["qty"],
+                                "상태": STATUS.get(r["status"], r["status"]), "주문번호": r["order_no"] or "",
+                                "체결 수량": r["fill_qty"], "체결가": settings.won(r["fill_price"]) if r["fill_qty"] else "",
+                                "이유": " — ".join(t for t in (r["reason"], r["note"]) if t)}      # 주문한 이유 — 막히거나 실패한 까닭(메모)
+                               for r in rows]), hide_index=True)

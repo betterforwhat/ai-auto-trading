@@ -1,4 +1,0 @@
-python-pptx>=1.0
-pyyaml>=6
-pillow>=10
-numpy>=1.26

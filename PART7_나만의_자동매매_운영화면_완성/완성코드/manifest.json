@@ -1,0 +1,49 @@
+{
+  "source": "kiwoom ka10081 https://mockapi.kiwoom.com",
+  "requested": [
+    "20231019",
+    "20261018"
+  ],
+  "collected_at": "2026-10-18T11:19:45",
+  "symbols": {
+    "005930": {
+      "name": "삼성전자",
+      "rows": 728,
+      "first": "2023-10-19",
+      "last": "2026-10-16",
+      "dup": 0,
+      "nulls": 0,
+      "ohlc_ok": true,
+      "positive": true,
+      "expected_min": 675,
+      "status": "OK"
+    },
+    "000660": {
+      "name": "SK하이닉스",
+      "rows": 728,
+      "first": "2023-10-19",
+      "last": "2026-10-16",
+      "dup": 0,
+      "nulls": 0,
+      "ohlc_ok": true,
+      "positive": true,
+      "expected_min": 675,
+      "status": "OK"
+    },
+    "005380": {
+      "name": "현대차",
+      "rows": 728,
+      "first": "2023-10-19",
+      "last": "2026-10-16",
+      "dup": 0,
+      "nulls": 0,
+      "ohlc_ok": true,
+      "positive": true,
+      "expected_min": 675,
+      "status": "OK"
+    }
+  },
+  "csv_rows": 2184,
+  "sqlite_rows": 2184,
+  "csv_sha256": "3e3720e627e638fa"
+}

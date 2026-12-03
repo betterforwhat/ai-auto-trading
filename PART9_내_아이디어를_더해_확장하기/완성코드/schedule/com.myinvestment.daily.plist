@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mac 예약 실행: 평일 09:05 에 run_daily.py --yes 를 돌린다. 아래 /Users/이름/Desktop/my-investment 다섯 곳을 내 폴더 경로로 바꾼다. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.myinvestment.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/이름/Desktop/my-investment/.venv/bin/python</string>
+    <string>/Users/이름/Desktop/my-investment/run_daily.py</string>
+    <string>--yes</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/이름/Desktop/my-investment</string>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>/Users/이름/Desktop/my-investment/out/run_daily.log</string>
+  <key>StandardErrorPath</key><string>/Users/이름/Desktop/my-investment/out/run_daily.log</string>
+</dict>
+</plist>

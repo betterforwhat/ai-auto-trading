@@ -1,0 +1,14 @@
+.env
+.venv/
+token_*.json
+data/
+
+# 실행 결과·장부·비상 정지 파일·작업 도구 설정 (각자 만들어지는 것)
+out/
+STOP
+__pycache__/
+.DS_Store
+.claude/
+# 강의 자료(용량이 크고 강사용)
+강의서/
+charts/
