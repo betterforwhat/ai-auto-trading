@@ -34,6 +34,8 @@ https://github.com/betterforwhat/ai-auto-trading/archive/refs/heads/main.zip
 
 ## 3. PART 0 ~ 9
 
+강의 목록의 0화 ~ 9화가 PART 0 ~ 9 입니다. 번호와 제목이 같습니다.
+
 PART 이름을 누르면 그 시간의 걸음이 나옵니다. 붙여넣을 글이 든 회색 상자는 오른쪽 위의 복사 단추로 한 번에 복사됩니다.
 
 | PART | 제목 | 끝나면 남는 것 | 강의안 | 시작폴더 | 완성코드 | 키 |
