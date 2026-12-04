@@ -1,0 +1,14 @@
+# 비밀값: 키와 토큰은 .env 에만 둡니다. 올리는 것은 .env.example 뿐입니다
+.env
+token_*.json
+
+# 가상환경 · 캐시
+.venv/
+__pycache__/
+.DS_Store
+.claude/
+
+# 실행하면 생기는 것 (장부 · 결과물 · 토큰 · 그림 · 비상 정지 파일)
+out/
+charts/
+STOP
